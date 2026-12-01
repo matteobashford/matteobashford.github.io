@@ -1,0 +1,67 @@
+@import url('https://fonts.googleapis.com/css2?family=Atomic+Age&family=Odibee+Sans&display=swap');
+/* CSS Reset and Base Styles */
+:root {
+    /* Color Palette - 5 Core Colors */
+    --color-primary: #cff6ff;     /* Pale Sky - Main Brand Color */
+    --color-secondary: #67f5d2;   /* Seafoam - Complementary Action Color */
+    --color-accent: #ff99d6;      /* Blush - Highlight */
+    --color-neutral: #041e38;     /* Deep Navy - Neutral Text and Background */
+    --color-highlight: #f7562d;   /* Bold Red Orange - Accent / Attention Color */
+    
+    /* Derived Colors for Flexibility */
+    --color-background: color-mix(in srgb, var(--color-neutral) 10%, black);
+    --color-text-dark: var(--color-neutral);
+    --color-text-light: var(--color-primary);
+
+    /* Typography */
+    --font-primary: 'Atomic Age', sans-serif;
+    --font-secondary: 'Odibee Sans', monospace;
+}
+
+body {
+    font-family: var(--font-primary);
+    line-height: 1.6;
+    background-color: var(--color-background);
+    color: var(--color-text-dark);
+    padding: var(--spacing-xl);
+    margin: 0;
+    overflow: hidden;
+    height: inherit;
+}
+
+h1 {
+    font-size: 2em;
+    color: var(--color-primary);
+    top: 0px;
+    position: fixed;
+    z-index: 1;
+    margin: 0.5em
+}
+
+button {
+    display: inline-block;
+    padding: 0.5em;
+    background-color: var(--color-primary);
+    color: var(--color-text-dark);
+    text-decoration: none;
+    border-radius: 0.5em;
+    transition: background-color 0.3s ease, transform 0.2s;
+    border: 2px solid transparent;
+    font-family: var(--font-secondary);
+    font-size: 1em;
+
+    position: fixed;
+    top: 90vh;
+    left: 10vh;
+}
+
+button:hover {
+    background-color: var(--color-secondary);
+    border-color: var(--color-highlight);
+    transform: scale(1.05);
+}
+
+button:active {
+    transform: scale(0.95);
+    background-color: var(--color-secondary);
+}
