@@ -32,10 +32,21 @@ body {
 h1 {
     font-size: 2em;
     color: var(--color-primary);
-    top: 0px;
+    top: 4.5vh;
+    left: 5vh;
     position: fixed;
     z-index: 1;
     margin: 0.5em
+}
+
+#spawner {
+    top: 90vh;
+    left: 10vh;
+}
+
+#toggle {
+    top: 90vh;
+    left: 90vw;
 }
 
 button {
@@ -51,8 +62,6 @@ button {
     font-size: 1em;
 
     position: fixed;
-    top: 90vh;
-    left: 10vh;
 }
 
 button:hover {
