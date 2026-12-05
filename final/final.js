@@ -1,4 +1,6 @@
 //This code was built off of what we did in ICA13: Balls! and heavily adjusted for this project
+const forceMultiplier = 1.5;
+
 // setup canvas
 const canvas = document.querySelector("canvas");
 const ctx = canvas.getContext("2d");
@@ -36,7 +38,7 @@ class Digit {
 
   //draws the digit onto the canvas
   draw() {
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 1.5;
     ctx.strokeStyle = "#f7562d"
     ctx.fillStyle = "#67f5d2";
     ctx.beginPath();
@@ -60,29 +62,37 @@ class Digit {
   //updates the position and motion of the block every "frame", and checks if it hits a wall
   update() {
     if (this.x + digitW/2 >= width) { //bounce off right border
+      this.x -= digitW/4;
       this.dX = -this.dX;
     }
 
     if (this.x - digitW/2 <= 0) { //bounce off left border
+      this.x += digitW/4;
       this.dX = -this.dX;
     }
 
     if (this.y + digitH/2 >= height) { //bounce off bottom border
+      this.y -= digitW/4;
       this.dY = -this.dY;
     }
 
     if (this.y - digitH/2 <= 0) { //bounce off top border
+      this.y += digitW/4;
       this.dY = -this.dY;
     }
 
     if (this.pushState && cursorMoving) {
-      if (this.dX == 0) {
-        this.dX = Math.sin(this.angle);
-      } else this.dX += 0.01*Math.sin(this.angle);
+      // if (this.dX == 0) {
+      //   this.dX = forceMultiplier * Math.sin(this.angle);
+      // } else 
+        
+      this.dX += (forceMultiplier**2) * 0.02*Math.sin(this.angle);
       
-      if (this.dY == 0) {
-        this.dY = Math.cos(this.angle);
-      } else this.dY += 0.01*Math.cos(this.angle);
+      // if (this.dY == 0) {
+      //   this.dY = forceMultiplier * Math.cos(this.angle);
+      // } else 
+        
+      this.dY += (forceMultiplier**2) * 0.02*Math.cos(this.angle);
     } 
     
     else {
@@ -104,56 +114,67 @@ class Digit {
     if (this.y > baseline - digitW/2 && this.y < baseline + digitW/2) {
       if (this.x > slot1 - digitW/2 && this.x < slot1 + digitW/2) {
           this.slotted = true;
+          phoneNumber[0] = this.value;
           this.dX = this.dY = 0;
           this.x = slot1;
           this.y = baseline;
       } else if (this.x > slot2 - digitW/2 && this.x < slot2 + digitW/2) {
           this.slotted = true;
+          phoneNumber[1] = this.value;
           this.dX = this.dY = 0;
           this.x = slot2;
           this.y = baseline;
       } else if (this.x > slot3 - digitW/2 && this.x < slot3 + digitW/2) {
           this.slotted = true;
+          phoneNumber[2] = this.value;
           this.dX = this.dY = 0;
           this.x = slot3;
           this.y = baseline;
       } else if (this.x > slot4 - digitW/2 && this.x < slot4 + digitW/2) {
           this.slotted = true;
+          phoneNumber[3] = this.value;
           this.dX = this.dY = 0;
           this.x = slot4;
           this.y = baseline;
       } else if (this.x > slot5 - digitW/2 && this.x < slot5 + digitW/2) {
           this.slotted = true;
+          phoneNumber[4] = this.value;
           this.dX = this.dY = 0;
           this.x = slot5;
           this.y = baseline;
       } else if (this.x > slot6 - digitW/2 && this.x < slot6 + digitW/2) {
           this.slotted = true;
+          phoneNumber[5] = this.value;
           this.dX = this.dY = 0;
           this.x = slot6;
           this.y = baseline;
       } else if (this.x > slot7 - digitW/2 && this.x < slot7 + digitW/2) {
           this.slotted = true;
+          phoneNumber[6] = this.value;
           this.dX = this.dY = 0;
           this.x = slot7;
           this.y = baseline;
       } else if (this.x > slot8 - digitW/2 && this.x < slot8 + digitW/2) {
           this.slotted = true;
+          phoneNumber[7] = this.value;
           this.dX = this.dY = 0;
           this.x = slot8;
           this.y = baseline;
       } else if (this.x > slot9 - digitW/2 && this.x < slot9 + digitW/2) {
           this.slotted = true;
+          phoneNumber[8] = this.value;
           this.dX = this.dY = 0;
           this.x = slot9;
           this.y = baseline;
       } else if (this.x > slot10 - digitW/2 && this.x < slot10 + digitW/2) {
           this.slotted = true;
+          phoneNumber[9] = this.value;
           this.dX = this.dY = 0;
           this.x = slot10;
           this.y = baseline;
       } else if (this.x > slot11 - digitW/2 && this.x < slot11 + digitW/2) {
           this.slotted = true;
+          phoneNumber[10] = this.value;
           this.dX = this.dY = 0;
           this.x = slot11;
           this.y = baseline;
@@ -164,7 +185,7 @@ class Digit {
   //allows blocks to bounce off of eachother
   collisionDetect() {
     for (const digit of digits) {
-      if (this !== digit) {
+      if (this !== digit && !this.slotted && !digit.slotted) {
         const dx = this.x - digit.x;
         const dy = this.y - digit.y;
         const distance = Math.sqrt(dx * dx + dy * dy);
@@ -249,7 +270,7 @@ function cursorPush(cursor) {
     let cursorAngle = Math.atan2(digit.x - cursor.clientX, digit.y - cursor.clientY) //finds angle between cursor and block with respect to the horizontal
 
     if (distance < pushRadius && !digit.slotted) {
-      digit.pushMag = 1/(distance/pushRadius)^2;
+      digit.pushMag = 1/(distance/pushRadius)**2;
       digit.angle = cursorAngle;
       digit.pushState = true;
     } else digit.pushState = false;
@@ -312,12 +333,12 @@ function bigPush(click) {
       
 
       if (digit.dX == 0) {
-        digit.dX = 10*Math.sin(clickAngle);
-      } else digit.dX += 10*Math.sin(clickAngle);
+        digit.dX = forceMultiplier * 10*Math.sin(clickAngle);
+      } else digit.dX += forceMultiplier * 10*Math.sin(clickAngle);
   
       if (digit.dY == 0) {
-        digit.dY = 10*Math.cos(clickAngle);
-      } else digit.dY += 10*Math.cos(clickAngle);
+        digit.dY = forceMultiplier * 10*Math.cos(clickAngle);
+      } else digit.dY += forceMultiplier * 10*Math.cos(clickAngle);
     }
   }
 }
@@ -346,7 +367,7 @@ function clickAnim() {
 
 //function to draw the slots that the digits will fit into
 //first some position vars (it's a lot but it makes it easier)
-const baseline = height/10;
+const baseline = height/2;
 const start = width/2 - 11*digitW;
 const slotW = digitW;
 const slotH = digitH;
@@ -376,6 +397,19 @@ const slot10 = slot9 + (7*slotW/4);
 const slot11 = slot10 + (7*slotW/4);
 
 function drawSlots() {
+
+  // //border cuz
+  // ctx.strokeStyle = "#ff99d6";
+  // ctx.lineWidth = digitW;
+  // ctx.beginPath();
+  // ctx.moveTo(0,0);
+  // ctx.lineTo(width,0);
+  // ctx.lineTo(width,height);
+  // ctx.lineTo(0,height);
+  // ctx.closePath();
+  // ctx.stroke();
+
+  // //phone number slots
   ctx.fillStyle = "#041e38";
   ctx.strokeStyle = "#cff6ff";
   ctx.lineWidth = 4;
@@ -501,6 +535,44 @@ function drawSlots() {
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
+}
+
+//submit button stuff
+let phoneNumber = [-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1];
+
+const submit = document.getElementById("submit");
+submit.addEventListener("click", submitHandler);
+
+function submitHandler() { //0-(000)-000-0000
+  let numberStr = "";
+  // counter = 0;
+  for (const digit of phoneNumber) {
+    console.log(numberStr);
+    if (digit < 0) {
+      alert("Invalid Phone Number : (");
+      return;
+    } else {
+      numberStr += digit;
+
+      if (numberStr.length == 1) { //jump over "-(" and ")-"
+        numberStr += "-(";
+      } else if (numberStr.length == 6) {
+        numberStr += ")-";
+      } else if (numberStr.length == 11) { //jump over "-"
+        numberStr += "-";
+      }
+    }
+  }
+
+  alert(
+    `
+    Phone Number: ${numberStr}
+    Thank you for giving us your data!`
+  );
+
+  //clear input and screen
+  for (const digit in digits)
+  phoneNumber = [];
 }
 
 //loops the canvas and runs proper functions to run interaction

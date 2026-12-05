@@ -49,6 +49,11 @@ h1 {
     left: 90vw;
 }
 
+#submit {
+    top: 5.5vh;
+    left: 90vw;
+}
+
 button {
     display: inline-block;
     padding: 0.5em;
