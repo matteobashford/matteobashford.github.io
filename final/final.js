@@ -1,5 +1,33 @@
 //This code was built off of what we did in ICA13: Balls! and heavily adjusted for this project
-const forceMultiplier = 1.5;
+
+//To Do List:
+//Upgrade Collision between digits*
+//Add collision to UI elements
+//Add collision to slotted digits ✓
+//Require big push to remove slotted digits ✓
+//Implement "slottable" behavior ✓
+//Add color change to slotted digits
+//Finalize look and colors
+//Upgrade big push animation
+
+//Potentially add charging to big push
+//Potentially allow pushing ui elements
+//Potentially add stars to background
+//Potentially figure out blur layers
+
+//Reorganize, clean, and comment code
+
+//colors from css
+const colorPrimary = "rgb(206 246 255"; //#cff6ff
+const colorSecondary = "rgb(104 245 210"; //#67f5d2
+const colorAccent = "rgb(254 153 213"; //#ff99d6
+const colorNeutral = "rgb(4 30 55"; //#041e38
+const colorHighlight = "rgb(247 85 44"; //#f7562d
+
+const colorBackground = "rgb(1 6 10"; //#01060a
+
+//adjusts force of normal and big push
+const forceMultiplier = 1;
 
 // setup canvas
 const canvas = document.querySelector("canvas");
@@ -19,7 +47,7 @@ const digitH = 40; //height
 
 // class to define digit block
 class Digit {
-  constructor(x, y, dX, dY, angle, pushMag, pushState, slotted, slottable, value) {
+  constructor(x, y, dX, dY, angle, pushMag, pushState, boost, slotted, slottable, digit, index) {
     this.x = x; //random initial position
     this.y = y;
 
@@ -29,18 +57,48 @@ class Digit {
     this.pushMag = pushMag //magnitude of cursor force
 
     this.pushState = pushState; //boolean to track if block is currently within cursor push radius
+    this.boost = boost;
 
     this.slotted = slotted; //boolean to track if block has been pushed into a slot of the phone number
     this.slottable = slottable; //boolean that turns false temporarily after leaving a slot
 
-    this.value = value; //random integer 0-9 to be displayed on block
+    this.digit = digit; //random integer 0-9 to be displayed on block
+    this.index = index;
   }
 
   //draws the digit onto the canvas
   draw() {
-    ctx.lineWidth = 1.5;
-    ctx.strokeStyle = "#f7562d"
-    ctx.fillStyle = "#67f5d2";
+    if (this.slotted) {
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = "#ff99d6";
+      ctx.fillStyle = "#ff99d6";
+    } else {
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = "#f7562d";
+      ctx.fillStyle = "#67f5d2";
+    }
+
+    if (this.boost){
+      for (let i = 6; i >= 0; i--) {
+        ctx.strokeStyle = `rgb(254 153 213 / ${100/5*(6 - i)}%)`;
+        ctx.fillStyle =  `rgb(254 153 213 / ${100/5*(6 - i)}%)`;
+        ctx.beginPath();
+        ctx.moveTo(this.x - (i*this.dX) - ((digitW/2)*((9/10)**i)), this.y - (i*this.dY) - ((digitH/2)*((9/10)**i)));
+        ctx.lineTo(this.x - (i*this.dX) + ((digitW/2)*((9/10)**i)), this.y - (i*this.dY) - ((digitH/2)*((9/10)**i)));
+        ctx.lineTo(this.x - (i*this.dX) + ((digitW/2)*((9/10)**i)), this.y - (i*this.dY) + ((digitH/2)*((9/10)**i)));
+        ctx.lineTo(this.x - (i*this.dX) - ((digitW/2)*((9/10)**i)), this.y - (i*this.dY) + ((digitH/2)*((9/10)**i)));
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // ctx.font = "30px monospace"
+        // ctx.textAlign = "center";
+        // ctx.textBaseline = "middle";
+        // ctx.textRendering = "optimizeLegibility";
+        // ctx.fillStyle = "rgb(1 6 10)";
+        // ctx.fillText(this.digit, this.x - i*this.dX, this.y - i*this.dY);
+      }
+    } else {
     ctx.beginPath();
     ctx.moveTo(this.x - digitW/2, this.y - digitH/2); //go to top left corner, center is (x,y)
     ctx.lineTo(this.x + digitW/2, this.y - digitH/2); //top side (draw line from top left to top right)
@@ -50,13 +108,15 @@ class Digit {
     ctx.fill();
     ctx.stroke();
 
+    
+    }
     //draw number on block
     ctx.font = "30px monospace"
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.textRendering = "optimizeLegibility";
     ctx.fillStyle = "rgb(1 6 10)";
-    ctx.fillText(this.value, this.x, this.y);
+    ctx.fillText(this.digit, this.x, this.y);
   }
 
   //updates the position and motion of the block every "frame", and checks if it hits a wall
@@ -65,38 +125,24 @@ class Digit {
       this.x -= digitW/4;
       this.dX = -this.dX;
     }
-
     if (this.x - digitW/2 <= 0) { //bounce off left border
       this.x += digitW/4;
       this.dX = -this.dX;
     }
-
     if (this.y + digitH/2 >= height) { //bounce off bottom border
       this.y -= digitW/4;
       this.dY = -this.dY;
     }
-
     if (this.y - digitH/2 <= 0) { //bounce off top border
       this.y += digitW/4;
       this.dY = -this.dY;
     }
-
-    if (this.pushState && cursorMoving) {
-      // if (this.dX == 0) {
-      //   this.dX = forceMultiplier * Math.sin(this.angle);
-      // } else 
-        
-      this.dX += (forceMultiplier**2) * 0.02*Math.sin(this.angle);
-      
-      // if (this.dY == 0) {
-      //   this.dY = forceMultiplier * Math.cos(this.angle);
-      // } else 
-        
-      this.dY += (forceMultiplier**2) * 0.02*Math.cos(this.angle);
-    } 
     
-    else {
-      const decay = 99/100; //velocity decay
+    const decay = 99/100; //velocity decay
+    if (this.pushState && cursorMoving) {
+      this.dX += forceMultiplier * 0.02*Math.sin(this.angle);
+      this.dY += forceMultiplier * 0.02*Math.cos(this.angle);
+    } else { //kind of optional for this to be an else
       if (Math.abs(this.dX) <= (1-decay)) {
         this.dX = 0;
       } else this.dX *= decay;
@@ -111,90 +157,80 @@ class Digit {
   }
 
   checkSlot() {
-    if (this.y > baseline - digitW/2 && this.y < baseline + digitW/2) {
-      if (this.x > slot1 - digitW/2 && this.x < slot1 + digitW/2) {
+    console.log(digits[0].slottable);
+    for (const slot of slots) {
+      if (slot.isOpen && this.slottable) { //slot brick
+        if (this.x > slot.x - digitW/2 && this.x < slot.x + digitW/2 && this.y > baseline - digitW/2 && this.y < baseline + digitW/2) {
           this.slotted = true;
-          phoneNumber[0] = this.value;
+          this.slottable = false;
           this.dX = this.dY = 0;
-          this.x = slot1;
+          this.x = slot.x;
           this.y = baseline;
-      } else if (this.x > slot2 - digitW/2 && this.x < slot2 + digitW/2) {
-          this.slotted = true;
-          phoneNumber[1] = this.value;
-          this.dX = this.dY = 0;
-          this.x = slot2;
-          this.y = baseline;
-      } else if (this.x > slot3 - digitW/2 && this.x < slot3 + digitW/2) {
-          this.slotted = true;
-          phoneNumber[2] = this.value;
-          this.dX = this.dY = 0;
-          this.x = slot3;
-          this.y = baseline;
-      } else if (this.x > slot4 - digitW/2 && this.x < slot4 + digitW/2) {
-          this.slotted = true;
-          phoneNumber[3] = this.value;
-          this.dX = this.dY = 0;
-          this.x = slot4;
-          this.y = baseline;
-      } else if (this.x > slot5 - digitW/2 && this.x < slot5 + digitW/2) {
-          this.slotted = true;
-          phoneNumber[4] = this.value;
-          this.dX = this.dY = 0;
-          this.x = slot5;
-          this.y = baseline;
-      } else if (this.x > slot6 - digitW/2 && this.x < slot6 + digitW/2) {
-          this.slotted = true;
-          phoneNumber[5] = this.value;
-          this.dX = this.dY = 0;
-          this.x = slot6;
-          this.y = baseline;
-      } else if (this.x > slot7 - digitW/2 && this.x < slot7 + digitW/2) {
-          this.slotted = true;
-          phoneNumber[6] = this.value;
-          this.dX = this.dY = 0;
-          this.x = slot7;
-          this.y = baseline;
-      } else if (this.x > slot8 - digitW/2 && this.x < slot8 + digitW/2) {
-          this.slotted = true;
-          phoneNumber[7] = this.value;
-          this.dX = this.dY = 0;
-          this.x = slot8;
-          this.y = baseline;
-      } else if (this.x > slot9 - digitW/2 && this.x < slot9 + digitW/2) {
-          this.slotted = true;
-          phoneNumber[8] = this.value;
-          this.dX = this.dY = 0;
-          this.x = slot9;
-          this.y = baseline;
-      } else if (this.x > slot10 - digitW/2 && this.x < slot10 + digitW/2) {
-          this.slotted = true;
-          phoneNumber[9] = this.value;
-          this.dX = this.dY = 0;
-          this.x = slot10;
-          this.y = baseline;
-      } else if (this.x > slot11 - digitW/2 && this.x < slot11 + digitW/2) {
-          this.slotted = true;
-          phoneNumber[10] = this.value;
-          this.dX = this.dY = 0;
-          this.x = slot11;
-          this.y = baseline;
-      } else this.slotted = false;
+          slot.isOpen = false;
+          slot.storedDigit = this.index;
+          phoneNumber[slot.index] = this.digit;
+        }
+      } else if (!slot.isOpen && !this.slotted) { //bounce brick off
+        if (this.x + digitW/2 >= slot.x - digitW/2 && this.x - this.dX < slot.x - digitW/2 && this.y + digitH/2 >= baseline - digitH/2 && this.y - digitH/2 <= baseline + digitW/2) { //bounce off left side
+          this.x -= digitW/8;
+          this.dX = -this.dX;
+        }
+        if (this.x - digitW/2 <= slot.x + digitW/2 && this.x - this.dX > slot.x + digitW/2 && this.y + digitH/2 >= baseline - digitH/2 && this.y - digitH/2 <= baseline + digitW/2) { //bounce off right side
+          this.x += digitW/8;
+          this.dX = -this.dX;
+        }
+        if (this.y + digitH/2 >= baseline - digitH/2 && this.y - this.dY < baseline - digitH/2 && this.x + digitW/2 >= slot.x - digitW/2 && this.x - digitW/2 <= slot.x + digitW/2) { //bounce off top side
+          this.y -= digitW/8;
+          this.dY = -this.dY;
+        }
+        if (this.y - digitH/2 <= baseline + digitH/2 && this.y - this.dY > baseline + digitH/2 && this.x + digitW/2 >= slot.x - digitW/2 && this.x - digitW/2 <= slot.x + digitW/2) { //bounce off bottom
+          this.y += digitW/8;
+          this.dY = -this.dY;
+        }
+      } else if (!slot.isOpen && slot.storedDigit == this.index){ //make sure brick stays in
+        this.dX = this.dY = 0;
+        this.x = slot.x;
+        this.y = baseline;
+      } else {
+        // this.slottable = true;
+      }
     }
   }
 
-  //allows blocks to bounce off of eachother
   collisionDetect() {
     for (const digit of digits) {
       if (this !== digit && !this.slotted && !digit.slotted) {
-        const dx = this.x - digit.x;
-        const dy = this.y - digit.y;
-        const distance = Math.sqrt(dx * dx + dy * dy);
+        const dx = Math.abs(this.x - digit.x);
+        const dy = Math.abs(this.y - digit.y);
 
-        if (distance < digitW) {
+        // const v1 = Math.sqrt(this.dX**2 + this.dY**2);
+        // const v2 = Math.sqrt(digit.dX**2 + digit.dY**2);
+        
+        // const ang1 = Math.atan2(this.dX - digit.dX, this.dY - digit.dY);
+        // const ang2 = Math.atan2(digit.dX - this.dX, digit.dY - this.dY);
+        
+        // const v1X = v1 * Math.sin(ang1);
+        // const v1Y = v1 * Math.cos(ang1);
+        // const v2X = v2 * Math.sin(ang2);
+        // const v2Y = v2 * Math.cos(ang2);
+
+        // if (dx <= digitW && dy <= digitH) {
+        //   this.dX = ((v1X + v2X) - (v2X-v1X))/(2);
+        //   this.dY = ((v1Y + v2Y) - (v2Y-v1Y))/(2);
+
+        //   digit.dX = ((v1X + v2X) - (v1X-v2X))/(2);
+        //   digit.dY = ((v1Y + v2Y) - (v1Y-v2Y))/(2);
+        // }
+
+
+
+        // const distance = Math.sqrt(dx * dx + dy * dy);
+
+        if (dx <= digitW && dy <= digitH) {
         //Attempt at realistic collision - sorta works but digits get stuck sometimes
         
           let v1X = digit.dX;
-          let v1Y = digit.dY
+          let v1Y = digit.dY;
           let m1 = 1;
 
           let v2X = this.dX;
@@ -220,26 +256,101 @@ class Digit {
 
 //button for spawning digit blocks
 const digits = [];
-
+let digitCount = 0;
 const spawner = document.getElementById("spawner");
 spawner.addEventListener("click", spawnDigit);
 
 function spawnDigit() {
+  //random roll for spawning above or below the slots. Height range limited to not spawn in UI elements. This means nothing can spawn in line with slots, oh well
+  let randomY;
+  if (random(0,1)) {
+    randomY = random(height/6, baseline - 2*digitH);
+  } else randomY = random(baseline + 2*digitH, 5*height/6);
+
   const digit = new Digit(
-    //draw block anywhere within full width, but limit height so it doesn't spawn inside of UI
     random(0 + digitW, width - digitW), //x
-    random(height/6, 5*height/6), //y
+    randomY, //y
     0, //dX
     0, //dY
     0, //angle
     0, //push mag
     false, //push state
+    false, //boost
     false, //slotted
     true, //slottable
-    random(0,9) //value
+    random(0,9), //digit
+    digitCount //index
   );
 
   digits.push(digit);
+  digitCount++;
+}
+
+const baseline = height/2;
+const start = width/2 - 11*digitW;
+const slotW = digitW;
+const slotH = digitH;
+const dash1 = start + (slotW + slotW/4);
+let dash2;
+let dash3;
+let slotXs = [0, start, dash1 + (5*slotW/2)]; //arbitrary 0 at the beginning bc im lazy and don't feel like thinking about 0 index
+for (let i = 3; i < 12; i++) {
+  if (i == 5) {
+    dash2 = slotXs[4] + (4*slotW/2);
+    slotXs[i] = dash2 + (7*slotW/4);
+  } else if (i == 8) {
+    dash3 = slotXs[7] + (5*slotW/4);
+    slotXs[i] = dash3 + (7*slotW/4);
+  } else slotXs[i] = slotXs[i-1] + (7*slotW/4);
+}
+
+class Slot {
+  constructor(index, x, isOpen, storedDigit) {
+    this.index = index;
+    this.x = x;
+    this.isOpen = isOpen;
+    this.storedDigit = storedDigit;
+  }
+
+  draw() {
+    ctx.fillStyle = "#041e38";
+    ctx.beginPath();
+    ctx.moveTo(this.x - slotW/2, baseline - slotH/2);
+    ctx.lineTo(this.x + slotW/2, baseline - slotH/2);
+    ctx.lineTo(this.x + slotW/2, baseline + slotH/2);
+    ctx.lineTo(this.x - slotW/2, baseline + slotH/2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+}
+
+let slots = [];
+for (let i = 1; i < 12; i++) {
+  const slot = new Slot (
+    i - 1,
+    slotXs[i],
+    true,
+    100
+  );
+  slots.push(slot);
+}
+
+function drawPunctuation() {
+  ctx.beginPath();
+  ctx.arc(slotXs[2] - slotW/2, baseline, slotW, 2*Math.PI/3, -2*Math.PI/3);
+  ctx.moveTo(slotXs[4] + slotW/2 + slotW*Math.cos(-Math.PI/3), baseline - slotW*Math.sin(Math.PI/3))
+  ctx.arc(slotXs[4] + slotW/2, baseline, slotW, -Math.PI/3, Math.PI/3);
+  ctx.stroke();
+  
+  ctx.beginPath();
+  ctx.moveTo(dash1, baseline);
+  ctx.lineTo(dash1 + slotW/2, baseline);
+  ctx.moveTo(dash2, baseline);
+  ctx.lineTo(dash2 + slotW/2, baseline);
+  ctx.moveTo(dash3, baseline);
+  ctx.lineTo(dash3 + slotW/2, baseline);
+  ctx.stroke();
 }
 
 //cursor tracking
@@ -249,15 +360,15 @@ let cursorX;
 let cursorY;
 
 let cursorMoving = false;
-let timeout;
+let cursorTimeout;
 
 function cursorStopped() {
   cursorMoving = false;
 }
   
 function cursorPush(cursor) {
-  clearTimeout(timeout);
-  timeout = setTimeout(cursorStopped, 300);
+  clearTimeout(cursorTimeout);
+  cursorTimeout = setTimeout(cursorStopped, 300);
   cursorMoving = true;
   cursorX = cursor.clientX;
   cursorY = cursor.clientY;
@@ -277,6 +388,78 @@ function cursorPush(cursor) {
   }
 }
 
+//cursor click push ability
+document.addEventListener("click", bigPush);
+const bigPushRadius = 200;
+
+let clicked = false;
+let clickTimeout;
+
+let slottableTimeout;
+let boostTimeout;
+
+function bigPush(click) {
+  clearTimeout(clickTimeout);
+  clicked = true;
+  clickTimeout = setTimeout(clickDone, 100);
+
+  for (const digit of digits){
+    boostTimeout = setTimeout(boostDone, 500, digit);
+    const dx = digit.x - click.clientX;
+    const dy = digit.y - click.clientY;
+    const distance = Math.sqrt(dx * dx + dy * dy);
+
+    let clickAngle = Math.atan2(digit.x - click.clientX, digit.y - click.clientY) //finds angle between cursor and block with respect to the horizontal
+
+    if (distance < bigPushRadius){
+      clearTimeout(boostTimeout);
+      digit.boost = true;
+      digit.slotted = false;
+      
+      slottableTimeout = setTimeout(slottableOn, 100, digit);
+      
+      if (digit.dX == 0) {
+        digit.x += Math.sin(clickAngle) * digitW/2;
+        digit.dX = forceMultiplier * 10*Math.sin(clickAngle);
+      } else digit.dX += forceMultiplier * 10*Math.sin(clickAngle);
+  
+      if (digit.dY == 0) {
+        digit.y += Math.cos(clickAngle) * digitH/2;
+        digit.dY = forceMultiplier * 10*Math.cos(clickAngle);
+      } else digit.dY += forceMultiplier * 10*Math.cos(clickAngle);
+
+      for (const slot of slots){
+        if (digit.index == slot.storedDigit) {
+          digit.slottable = false;
+          slot.storedDigit = 100;
+          slot.isOpen = true;
+        }
+      }
+    }
+  }
+}
+
+function clickDone() {
+  clicked = false;
+}
+
+function slottableOn(digit) {
+  digit.slottable = true;
+}
+
+function boostDone(digit) {
+  digit.boost = false;
+}
+
+function clickAnim() {
+  if (clicked && border) {
+    ctx.strokeStyle = "#ff99d6";
+    ctx.beginPath();
+    ctx.arc(cursorX, cursorY, bigPushRadius, 0, 2*Math.PI);
+    ctx.stroke();
+  }
+}
+
 //toggle button for cursor border
 const toggle = document.getElementById("toggle");
 toggle.addEventListener("click", borderToggle);
@@ -290,251 +473,12 @@ function borderToggle(){
 
 function cursorBorder() {
   if (border) {
+    ctx.lineWidth = 1.5;
     ctx.strokeStyle = "#67f5d2";
     ctx.beginPath();
     ctx.arc(cursorX, cursorY, pushRadius, 0, 2*Math.PI);
     ctx.stroke();
   }
-}
-
-//cursor click push ability
-document.addEventListener("click", bigPush);
-const bigPushRadius = 200;
-
-let clicked = false;
-let clickTimeout;
-
-// let removed = false;
-// let removedTimeout;
-
-function bigPush(click) {
-  
-  clearTimeout(clickTimeout);
-  clicked = true;
-  clickTimeout = setTimeout(clickCheck, 100);
-
-  for (const digit of digits){
-    const dx = digit.x - click.clientX;
-    const dy = digit.y - click.clientY;
-    const distance = Math.sqrt(dx * dx + dy * dy);
-
-    let clickAngle = Math.atan2(digit.x - click.clientX, digit.y - click.clientY) //finds angle between cursor and block with respect to the horizontal
-
-    if (distance < bigPushRadius){
-      
-      // if (digit.slotted) {
-      //   clearTimeout(removedTimeout);
-      //   removed = true;
-      //   removedTimeout = setTimeout(removedCheck, 3000);
-
-      //   digit.slotted = false;
-      //   digit.slottable = false;
-      // }
-      
-
-      if (digit.dX == 0) {
-        digit.dX = forceMultiplier * 10*Math.sin(clickAngle);
-      } else digit.dX += forceMultiplier * 10*Math.sin(clickAngle);
-  
-      if (digit.dY == 0) {
-        digit.dY = forceMultiplier * 10*Math.cos(clickAngle);
-      } else digit.dY += forceMultiplier * 10*Math.cos(clickAngle);
-    }
-  }
-}
-
-// function removedCheck() {
-//   removed = false;
-//   for (const digit of digits) {
-//     if (!digit.slottable) {
-//       digit.slottable = true;
-//     }
-//   }
-// }
-
-function clickCheck() {
-  clicked = false;
-}
-
-function clickAnim() {
-  if (clicked && border) {
-    ctx.strokeStyle = "#ff99d6";
-    ctx.beginPath();
-    ctx.arc(cursorX, cursorY, bigPushRadius, 0, 2*Math.PI);
-    ctx.stroke();
-  }
-}
-
-//function to draw the slots that the digits will fit into
-//first some position vars (it's a lot but it makes it easier)
-const baseline = height/2;
-const start = width/2 - 11*digitW;
-const slotW = digitW;
-const slotH = digitH;
-const dashW = slotW/2;
-const parW = slotW/2;
-const space = slotW/4;
-
-const slot1 = start;
-
-const dash1 = slot1 + (slotW + space);
-
-const slot2 = dash1 + (5*slotW/2);
-const slot3 = slot2 + (7*slotW/4);
-const slot4 = slot3 + (7*slotW/4);
-
-const dash2 = slot4 + (4*slotW/2);
-
-const slot5 = dash2 + (7*slotW/4);
-const slot6 = slot5 + (7*slotW/4);
-const slot7 = slot6 + (7*slotW/4);
-
-const dash3 = slot7 + (5*slotW/4);
-
-const slot8 = dash3 + (7*slotW/4);
-const slot9 = slot8 + (7*slotW/4);
-const slot10 = slot9 + (7*slotW/4);
-const slot11 = slot10 + (7*slotW/4);
-
-function drawSlots() {
-
-  // //border cuz
-  // ctx.strokeStyle = "#ff99d6";
-  // ctx.lineWidth = digitW;
-  // ctx.beginPath();
-  // ctx.moveTo(0,0);
-  // ctx.lineTo(width,0);
-  // ctx.lineTo(width,height);
-  // ctx.lineTo(0,height);
-  // ctx.closePath();
-  // ctx.stroke();
-
-  // //phone number slots
-  ctx.fillStyle = "#041e38";
-  ctx.strokeStyle = "#cff6ff";
-  ctx.lineWidth = 4;
-
-  ctx.beginPath();
-  ctx.moveTo(slot1 - slotW/2, baseline - slotH/2);
-  ctx.lineTo(slot1 + slotW/2, baseline - slotH/2);
-  ctx.lineTo(slot1 + slotW/2, baseline + slotH/2);
-  ctx.lineTo(slot1 - slotW/2, baseline + slotH/2);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-  
-  ctx.beginPath();
-  ctx.moveTo(dash1, baseline);
-  ctx.lineTo(dash1 + dashW, baseline);
-  ctx.stroke();
-
-  ctx.beginPath();
-  ctx.arc(slot2 - slotW/2, baseline, slotW, 2*Math.PI/3, -2*Math.PI/3);
-  ctx.stroke();
-
-  ctx.beginPath();
-  ctx.moveTo(slot2 - slotW/2, baseline - slotH/2);
-  ctx.lineTo(slot2 + slotW/2, baseline - slotH/2);
-  ctx.lineTo(slot2 + slotW/2, baseline + slotH/2);
-  ctx.lineTo(slot2 - slotW/2, baseline + slotH/2);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.beginPath();
-  ctx.moveTo(slot3 - slotW/2, baseline - slotH/2);
-  ctx.lineTo(slot3 + slotW/2, baseline - slotH/2);
-  ctx.lineTo(slot3 + slotW/2, baseline + slotH/2);
-  ctx.lineTo(slot3 - slotW/2, baseline + slotH/2);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.beginPath();
-  ctx.moveTo(slot4 - slotW/2, baseline - slotH/2);
-  ctx.lineTo(slot4 + slotW/2, baseline - slotH/2);
-  ctx.lineTo(slot4 + slotW/2, baseline + slotH/2);
-  ctx.lineTo(slot4 - slotW/2, baseline + slotH/2);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.beginPath();
-  ctx.arc(slot4 + slotW/2, baseline, slotW, -Math.PI/3, Math.PI/3);
-  ctx.stroke();
-
-  ctx.beginPath();
-  ctx.moveTo(dash2, baseline);
-  ctx.lineTo(dash2 + dashW, baseline);
-  ctx.stroke();
-
-  ctx.beginPath();
-  ctx.moveTo(slot5 - slotW/2, baseline - slotH/2);
-  ctx.lineTo(slot5 + slotW/2, baseline - slotH/2);
-  ctx.lineTo(slot5 + slotW/2, baseline + slotH/2);
-  ctx.lineTo(slot5 - slotW/2, baseline + slotH/2);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.beginPath();
-  ctx.moveTo(slot6 - slotW/2, baseline - slotH/2);
-  ctx.lineTo(slot6 + slotW/2, baseline - slotH/2);
-  ctx.lineTo(slot6 + slotW/2, baseline + slotH/2);
-  ctx.lineTo(slot6 - slotW/2, baseline + slotH/2);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.beginPath();
-  ctx.moveTo(slot7 - slotW/2, baseline - slotH/2);
-  ctx.lineTo(slot7 + slotW/2, baseline - slotH/2);
-  ctx.lineTo(slot7 + slotW/2, baseline + slotH/2);
-  ctx.lineTo(slot7 - slotW/2, baseline + slotH/2);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.beginPath();
-  ctx.moveTo(dash3, baseline);
-  ctx.lineTo(dash3 + dashW, baseline);
-  ctx.stroke();
-
-  ctx.beginPath();
-  ctx.moveTo(slot8 - slotW/2, baseline - slotH/2);
-  ctx.lineTo(slot8 + slotW/2, baseline - slotH/2);
-  ctx.lineTo(slot8 + slotW/2, baseline + slotH/2);
-  ctx.lineTo(slot8 - slotW/2, baseline + slotH/2);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.beginPath();
-  ctx.moveTo(slot9 - slotW/2, baseline - slotH/2);
-  ctx.lineTo(slot9 + slotW/2, baseline - slotH/2);
-  ctx.lineTo(slot9 + slotW/2, baseline + slotH/2);
-  ctx.lineTo(slot9 - slotW/2, baseline + slotH/2);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.beginPath();
-  ctx.moveTo(slot10 - slotW/2, baseline - slotH/2);
-  ctx.lineTo(slot10 + slotW/2, baseline - slotH/2);
-  ctx.lineTo(slot10 + slotW/2, baseline + slotH/2);
-  ctx.lineTo(slot10 - slotW/2, baseline + slotH/2);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.beginPath();
-  ctx.moveTo(slot11 - slotW/2, baseline - slotH/2);
-  ctx.lineTo(slot11 + slotW/2, baseline - slotH/2);
-  ctx.lineTo(slot11 + slotW/2, baseline + slotH/2);
-  ctx.lineTo(slot11 - slotW/2, baseline + slotH/2);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
 }
 
 //submit button stuff
@@ -547,9 +491,11 @@ function submitHandler() { //0-(000)-000-0000
   let numberStr = "";
   // counter = 0;
   for (const digit of phoneNumber) {
-    console.log(numberStr);
     if (digit < 0) {
-      alert("Invalid Phone Number : (");
+      alert(`Invalid Phone Number\nDo Better : (`);
+      for (let i = digits.length; i >= 0; i--) digits.pop(i); //clear input and screen
+      for (const slot of slots) {slot.isOpen = true; slot.storedDigit = 100;}
+      phoneNumber = [-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1];
       return;
     } else {
       numberStr += digit;
@@ -564,23 +510,24 @@ function submitHandler() { //0-(000)-000-0000
     }
   }
 
-  alert(
-    `
-    Phone Number: ${numberStr}
-    Thank you for giving us your data!`
-  );
-
-  //clear input and screen
-  for (const digit in digits)
-  phoneNumber = [];
+  alert(`Phone Number: ${numberStr}\nThank you for giving us your data!`);
+  for (let i = digits.length; i >= 0; i--) digits.pop(i); //clear input and screen
+  for (const slot of slots) {slot.isOpen = true; slot.storedDigit = 100;}
+  phoneNumber = [-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1];
 }
 
 //loops the canvas and runs proper functions to run interaction
 function loop() {
-  ctx.fillStyle = "rgb(1 6 10)";
+  ctx.fillStyle = colorBackground;
   ctx.fillRect(0, 0, width, height);
+  ctx.strokeStyle = "#cff6ff";
+  ctx.lineWidth = 4;
 
-  drawSlots();
+  drawPunctuation();
+
+  for (const slot of slots) {
+    slot.draw();
+  }
 
   for (const digit of digits) {
     digit.draw();
