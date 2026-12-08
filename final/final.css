@@ -33,25 +33,39 @@ h1 {
     font-size: 2em;
     color: var(--color-primary);
     top: 4.5vh;
-    left: 5vh;
+    left: 5vw;
     position: fixed;
     z-index: 1;
-    margin: 0.5em
+    margin: 0;
+}
+
+#required {
+    top: 11vh;
 }
 
 #spawner {
+    display: flex;
+    justify-content: center;
     top: 90vh;
-    left: 10vh;
+    left: 5vw;
+    width: 10vw;
 }
 
 #toggle {
+    display: flex;
+    justify-content: center;
     top: 90vh;
-    left: 90vw;
+    left: 84vw;
+    width: 11vw;
+    
 }
 
 #submit {
+    display: flex;
+    justify-content: center;
     top: 5.5vh;
     left: 90vw;
+    width: 5vw;
 }
 
 button {
@@ -78,4 +92,35 @@ button:hover {
 button:active {
     transform: scale(0.95);
     background-color: var(--color-secondary);
+}
+
+@media (max-width: 400px) {
+    h1 {
+        font-size: 1.75em;
+        left: 21vw;
+    }
+
+    #required {
+        top: 9vh;
+        left: 30vw;
+    }
+
+    #submit {
+        top: 90vh;
+        left: 40vw;
+        width: 20vw;
+    }
+
+    #toggle {
+        left: 62vw;
+        width: 33vw;
+    }
+
+    #spawner {
+        width: 33vw;
+    }
+}
+
+@media (max-width: 1200px) {
+    /* This is here to make swapping sizes on inspector easier, it does nothing */
 }
